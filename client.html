@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+   <head>
+      <script src="/socket.io/socket.io.js"></script>
+      <script>
+
+      var socketio = io.connect();
+      var nickname = null; 
+      var room = null;
+
+      socketio.on("message_to_client",function(data) {
+         //Append an HR thematic break and the escaped HTML of the new message
+         document.getElementById("chatlog").appendChild(document.createElement("hr"));
+         document.getElementById("chatlog").appendChild(document.createTextNode(data['message']));
+      });
+
+       // --- Receive updated room list ---
+       socketio.on("room_list", function (rooms) {
+        const list = document.getElementById("room_list");
+        list.innerHTML = "";
+        if (rooms.length === 0) {
+          list.innerHTML = "<p>No rooms yet. Create one below!</p>";
+          return;
+        }
+        rooms.forEach((r) => {
+          const div = document.createElement("div");
+          div.textContent = r;
+          div.style.cursor = "pointer";
+          div.onclick = function () {
+            joinRoom(r);
+          };
+          list.appendChild(div);
+        });
+      });
+
+      socketio.on("room_exists", (room) => alert(`Room "${room}" already exists!`));
+      socketio.on("no_room", (room) => alert(`Room "${room}" does not exist!`));
+
+      
+      function setNickname(){
+   nickname = document.getElementById("nickname_input").value.trim();
+   if (nickname) {
+     document.getElementById("login").style.display = "none";
+     document.getElementById("lobby").style.display = "block";
+     document.getElementById("userDisplay").textContent = nickname; // optional, show nickname
+   } else {
+     alert("Please enter a nickname!");
+   }
+}
+
+
+      function createRoom() {
+        const roomName = document.getElementById("room_input").value.trim();
+        if (!roomName) return alert("Enter a room name!");
+        socketio.emit("create_room", { nickname, room: roomName });
+        openChat(roomName);
+      }
+
+      function joinRoom(roomName) {
+        socketio.emit("join_room", { nickname, room: roomName });
+        openChat(roomName);
+      }
+
+      function openChat(roomName) {
+        room = roomName;
+        document.getElementById("lobby").style.display = "none";
+        document.getElementById("chat").style.display = "block";
+        document.getElementById("roomName").innerText = "Room: " + roomName;
+      }
+
+      function sendMessage(){
+         var msg = document.getElementById("message_input").value;
+         if (!msg) return;
+         socketio.emit("message_to_server", {message:nickname + ":" + msg});
+         document.getElementById("message_input").value = "";
+      }
+
+      </script>
+   </head>
+   <body>
+      <div id="login">
+         <h3>Enter your nickname</h3>
+         <input type="text" id="nickname_input" />
+         <button onclick="setNickname()">Join Chat</button>
+       </div>
+
+       <div id="lobby" style="display:none;">
+         <h3>Welcome, <span id="userDisplay"></span>!</h3>
+         <p>Create a new room or join an existing one:</p>
+         <input type="text" id="room_input" placeholder="Unique room name" />
+         <button onclick="createRoom()">Create Room</button>
+         <h4>Available Rooms:</h4>
+         <div id="room_list"></div>
+       </div>
+   
+       <!-- Step 3: Chat -->
+       <div id="chat" style="display:none;">
+         <h3 id="roomName"></h3>
+         <input type="text" id="message_input" placeholder="Type message..." />
+         <button onclick="sendMessage()">Send</button>
+         <div id="chatlog"></div>
+       </div>
+   </body>
+</html>
