@@ -53,8 +53,10 @@
         const roomName = document.getElementById("room_input").value.trim();
         if (!roomName) return alert("Enter a room name!");
         socketio.emit("create_room", { nickname, room: roomName });
-        openChat(roomName);
       }
+      socketio.on("room_created", function (roomName) {
+        openChat(roomName);
+      });
 
       function joinRoom(roomName) {
         socketio.emit("join_room", { nickname, room: roomName });
@@ -71,7 +73,7 @@
       function sendMessage(){
          var msg = document.getElementById("message_input").value;
          if (!msg) return;
-         socketio.emit("message_to_server", {message:nickname + ":" + msg});
+         socketio.emit("message_to_server", {message: msg});
          document.getElementById("message_input").value = "";
       }
 
@@ -99,6 +101,12 @@
          <input type="text" id="message_input" placeholder="Type message..." />
          <button onclick="sendMessage()">Send</button>
          <div id="chatlog"></div>
+       
+    <div>
+      <h4>Users in Room:</h4>
+      <ul id="user_list"></ul>
+    </div>
+
        </div>
    </body>
 </html>

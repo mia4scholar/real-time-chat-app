@@ -33,7 +33,7 @@ let activeRooms = {};
 io.sockets.on("connection", function (socket) {
 
     socket.emit("room_list", Object.keys(activeRooms));
-    socket.emit("create_room", function (data) {
+    socket.on("create_room", function (data) {
         const { nickname, room } = data;
 
         if (activeRooms[room]) {
