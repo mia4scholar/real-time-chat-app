@@ -30,7 +30,53 @@ const io = socketio.listen(server);
 //Track Active Rooms 
 let activeRooms = {};
 
+//ADDED
+function updateUserList(room) {
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    if (!roomSockets) return;
+  
+    const users = [];
+    roomSockets.forEach(socketId => {
+      const s = io.sockets.sockets.get(socketId);
+      if (s && s.nickname) users.push(s.nickname);
+    });
+  
+    io.to(room).emit("user_list", users);
+  }
+  
+//ADDED
+
+
 io.sockets.on("connection", function (socket) {
+
+//ADDED
+// --- Send private message to specific user in same room ---
+socket.on("private_message", ({ from, to, room, message }) => {
+    const roomSockets = io.sockets.adapter.rooms.get(room);
+    if (!roomSockets) {
+      socket.emit("message_to_client", { message: `Room not found.` });
+      return;
+    }
+  
+    let targetSocket = null;
+    roomSockets.forEach(socketId => {
+      const s = io.sockets.sockets.get(socketId);
+      if (s.nickname === to) {
+        targetSocket = s;
+      }
+    });
+  
+    if (targetSocket) {
+      // send to recipient
+      targetSocket.emit("private_message_to_client", { from, message });
+      // send copy to sender
+      socket.emit("private_message_to_client", { from, message });
+    } else {
+      socket.emit("message_to_client", { message: `User "${to}" not found in room.` });
+    }
+  });
+  
+//ADDED  
 
     socket.emit("room_list", Object.keys(activeRooms));
     socket.on("create_room", function (data) {
@@ -48,6 +94,12 @@ io.sockets.on("connection", function (socket) {
     io.emit("room_list", Object.keys(activeRooms));
     //creative portion
     io.to(room).emit("message_to_client", { message: `${nickname} created room "${room}"` });
+
+//ADDED
+    socket.emit("room_created", room);
+    updateUserList(room);
+//ADDED
+
 });
 //Joining a room
 socket.on("join_room", function (data) {
@@ -65,6 +117,9 @@ socket.on("join_room", function (data) {
 
     //creative portion
     io.to(room).emit("message_to_client", { message: `${nickname} joined the room.` });
+//ADDED
+updateUserList(room);
+//ADDED    
 });
 
     // This callback runs when a new Socket.IO connection is established.

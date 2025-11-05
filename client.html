@@ -13,6 +13,12 @@
          document.getElementById("chatlog").appendChild(document.createElement("hr"));
          document.getElementById("chatlog").appendChild(document.createTextNode(data['message']));
       });
+   //ADDED
+      socketio.on("private_message_to_client", function(data) {
+         document.getElementById("chatlog").appendChild(document.createElement("hr"))
+         document.getElementById("chatlog").appendChild(document.createTextNode(`[Private] ${data.from}: ${data.message}`));
+      });
+   //ADDED
 
        // --- Receive updated room list ---
        socketio.on("room_list", function (rooms) {
@@ -36,7 +42,49 @@
       socketio.on("room_exists", (room) => alert(`Room "${room}" already exists!`));
       socketio.on("no_room", (room) => alert(`Room "${room}" does not exist!`));
 
-      
+   // // ADDED
+   // socketio.on("user_list", function (users) {
+   //    const list = document.getElementById("user_list");
+   //    list.innerHTML = "";
+   //    users.forEach((user) => {
+   //      const li = document.createElement("li");
+   //      li.textContent = user;
+   //      list.appendChild(li);
+   //    });
+   //  });
+
+   //  //ADDED
+
+   //ADDED
+   socketio.on("user_list", function (users) {
+  const list = document.getElementById("user_list");
+  list.innerHTML = "";
+  users.forEach((user) => {
+    if (user === nickname) return; // skip yourself
+
+    const li = document.createElement("li");
+    li.textContent = user + " "; // username
+
+    const btn = document.createElement("button");
+    btn.textContent = "Private Message"; // plain button
+    btn.onclick = function () {
+      const msg = prompt(`Send private message to ${user}:`);
+      if (msg && room) {
+        socketio.emit("private_message", {
+          from: nickname,
+          to: user,
+          room,
+          message: msg
+        });
+      }
+    };
+
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+});
+//ADDED
+
       function setNickname(){
    nickname = document.getElementById("nickname_input").value.trim();
    if (nickname) {
