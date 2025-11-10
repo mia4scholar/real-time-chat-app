@@ -9,6 +9,43 @@
  
 <script src="/socket.io/socket.io.js"></script>
   <script>
+    //Creative Portion: 
+    function colorLastMessage() {
+  const chatlog = document.getElementById("chatlog");
+  const children = chatlog.childNodes;
+  if (!children.length) return;
+
+  // Get the last text node (after the HR)
+  const lastNode = children[children.length - 1];
+  if (lastNode.nodeType === Node.TEXT_NODE) {
+    const text = lastNode.nodeValue;
+
+    // Check if it's in "nickname: message" format
+    const splitIndex = text.indexOf(":");
+    if (splitIndex > -1) {
+      const nickname = text.slice(0, splitIndex);
+      const messageText = text.slice(splitIndex + 1);
+
+      // Wrap it in a span and replace the text node
+      const span = document.createElement("span");
+      span.textContent = text;
+      // assign a color for the nickname only (optional, or color whole text)
+      const userColors = window.userColors || {};
+      window.userColors = userColors;
+      if (!userColors[nickname]) {
+        const r = Math.floor(Math.random() * 156 + 100);
+        const g = Math.floor(Math.random() * 156 + 100);
+        const b = Math.floor(Math.random() * 156 + 100);
+        userColors[nickname] = `rgb(${r},${g},${b})`;
+      }
+      span.style.color = userColors[nickname];
+
+      chatlog.replaceChild(span, lastNode);
+    }
+  }
+}
+
+
 
     var socketio = io.connect();
     var nickname = null;
@@ -18,6 +55,7 @@
       //Append an HR thematic break and the escaped HTML of the new message
       document.getElementById("chatlog").appendChild(document.createElement("hr"));
       document.getElementById("chatlog").appendChild(document.createTextNode(data['message']));
+      colorLastMessage();
     });
     //ADDED
     socketio.on("private_message_to_client", function (data) {
