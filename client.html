@@ -52,6 +52,14 @@
     socketio.on("room_exists", (room) => alert(`Room "${room}" already exists!`));
     socketio.on("no_room", (room) => alert(`Room "${room}" does not exist!`));
 
+    socketio.on("banned_or_kicked", function (data){
+      //leave chat UI
+      alert(`You have been ${data.reason} from room "${data.room}".`);
+      document.getElementById("chat").style.display = "none";
+      document.getElementById("lobby").style.display = "block";
+      document.getElementById("chatlog").innerHTML = ""; //clears the chat
+      room = null; //resets
+    });
     // // ADDED
     // socketio.on("user_list", function (users) {
     //    const list = document.getElementById("user_list");

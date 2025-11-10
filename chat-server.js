@@ -156,6 +156,7 @@ io.sockets.on("connection", function (socket) {
     const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
     if (targetSocket) {
       targetSocket.leave(room);
+      targetSocket.emit("banned_or_kicked", {room, reason: "banned"});
       targetSocket.emit("message_to_client", { message: `You have been kicked from room "${room}".` });
       updateUserList(room);
     }
@@ -172,6 +173,7 @@ io.sockets.on("connection", function (socket) {
     const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
     if (targetSocket) {
       targetSocket.leave(room);
+      targetSocket.emit("banned_or_kicked", {room, reason: "banned"});
       targetSocket.emit("message_to_client", { message: "You were banned from the room." });
       updateUserList(room);
     }
