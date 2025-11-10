@@ -5,14 +5,22 @@ const http = require("http"),
 const port = 3456;
 const file = "client.html";
 // Listen for HTTP connections.  This is essentially a miniature static file server that only serves our one file, client.html, on port 3456:
-const server = http.createServer(function (req, res) {
-  // This callback runs when a new connection is made to our HTTP server.
+const server = http.createServer((req, res) => {
+  let filePath = req.url === "/" ? "client.html" : req.url.substring(1);
 
-  fs.readFile(file, function (err, data) {
-    // This callback runs when the client.html file has been read from the filesystem.
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404);
+      res.end("File not found");
+      return;
+    }
 
-    if (err) return res.writeHead(500);
-    res.writeHead(200);
+    // detect file type
+    let contentType = "text/html";
+    if (filePath.endsWith(".css")) contentType = "text/css";
+    if (filePath.endsWith(".js")) contentType = "application/javascript";
+
+    res.writeHead(200, { "Content-Type": contentType });
     res.end(data);
   });
 });
@@ -101,8 +109,8 @@ io.sockets.on("connection", function (socket) {
 
     //ADDED
     socket.emit("room_created", room);
+    socket.emit("room_creator", nickname);
     updateUserList(room);
-    //ADDED
 
   });
 
@@ -141,33 +149,33 @@ io.sockets.on("connection", function (socket) {
   });
 
   //kicking a user
-  socket.on("kick_user", ({target, room}) => {
+  socket.on("kick_user", ({ target, room }) => {
     const roomData = activeRooms[room];
     if (!roomData || socket.nickname != roomData.creator) return;
-  
-  const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
-  if (targetSocket){
-    targetSocket.leave(room);
-    targetSocket.emit("message_to_client", { message: `You have been kicked from room "${room}".` });
-    updateUserList(room);
-  }
+
+    const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
+    if (targetSocket) {
+      targetSocket.leave(room);
+      targetSocket.emit("message_to_client", { message: `You have been kicked from room "${room}".` });
+      updateUserList(room);
+    }
   });
 
   //ban a user
   socket.on("ban_user", ({ target, room }) => {
-  const roomData = activeRooms[room];
-  if (!roomData || socket.nickname !== roomData.creator) return;
+    const roomData = activeRooms[room];
+    if (!roomData || socket.nickname !== roomData.creator) return;
 
-  roomData.banned.add(target);
-  io.to(room).emit("message_to_client", { message: `${target} was banned.` });
+    roomData.banned.add(target);
+    io.to(room).emit("message_to_client", { message: `${target} was banned.` });
 
-  const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
-  if (targetSocket) {
-    targetSocket.leave(room);
-    targetSocket.emit("message_to_client", { message: "You were banned from the room." });
-    updateUserList(room);
-  }
-});
+    const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
+    if (targetSocket) {
+      targetSocket.leave(room);
+      targetSocket.emit("message_to_client", { message: "You were banned from the room." });
+      updateUserList(room);
+    }
+  });
 
   // This callback runs when a new Socket.IO connection is established.
 
@@ -181,5 +189,19 @@ io.sockets.on("connection", function (socket) {
       }); // broadcast the message to other users
     }
   });
+
+  //handle user disconnect
+  socket.on("disconnect", () => {
+    if (socket.room && activeRooms[socket.room]) {
+      const roomData = activeRooms[socket.room];
+      roomData.users = roomData.users.filter(u => u !== socket.nickname);
+      updateUserList(socket.room);
+    }
+  });
+
+  socket.on("request_user_list", ({ room }) => {
+    updateUserList(room);
+  });
+
 
 });

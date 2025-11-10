@@ -1,187 +1,190 @@
 <!DOCTYPE html>
 <html>
-   <head>
-    <link rel="stylesheet" href="style.css"/>
-      <script src="/socket.io/socket.io.js"></script>
-      <script>
 
-      var socketio = io.connect();
-      var nickname = null; 
-      var room = null;
+<head>
+  <link rel="stylesheet" href="style.css" />
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
 
-      socketio.on("message_to_client",function(data) {
-         //Append an HR thematic break and the escaped HTML of the new message
-         document.getElementById("chatlog").appendChild(document.createElement("hr"));
-         document.getElementById("chatlog").appendChild(document.createTextNode(data['message']));
+    var socketio = io.connect();
+    var nickname = null;
+    var room = null;
+
+    socketio.on("message_to_client", function (data) {
+      //Append an HR thematic break and the escaped HTML of the new message
+      document.getElementById("chatlog").appendChild(document.createElement("hr"));
+      document.getElementById("chatlog").appendChild(document.createTextNode(data['message']));
+    });
+    //ADDED
+    socketio.on("private_message_to_client", function (data) {
+      document.getElementById("chatlog").appendChild(document.createElement("hr"))
+      document.getElementById("chatlog").appendChild(document.createTextNode(`[Private] ${data.from}: ${data.message}`));
+    });
+    //ADDED
+
+    // --- Receive updated room list ---
+    socketio.on("room_list", function (rooms) {
+      const list = document.getElementById("room_list");
+      list.innerHTML = "";
+
+      if (rooms.length === 0) {
+        list.innerHTML = "<p>No rooms yet. Create one below!</p>";
+        return;
+      }
+      rooms.forEach((r) => {
+        const div = document.createElement("div");
+        div.textContent = r;
+        div.style.cursor = "pointer";
+
+        //prompt for password when joining
+        div.onclick = function () {
+          const password = prompt(`Enter password for room "${r}" (leave blank if none):`);
+          joinRoom(r, password);
+        };
+        list.appendChild(div);
       });
-   //ADDED
-      socketio.on("private_message_to_client", function(data) {
-         document.getElementById("chatlog").appendChild(document.createElement("hr"))
-         document.getElementById("chatlog").appendChild(document.createTextNode(`[Private] ${data.from}: ${data.message}`));
-      });
-   //ADDED
 
-       // --- Receive updated room list ---
-       socketio.on("room_list", function (rooms) {
-        const list = document.getElementById("room_list");
-        list.innerHTML = "";
-        if (rooms.length === 0) {
-          list.innerHTML = "<p>No rooms yet. Create one below!</p>";
-          return;
+    });
+    //store room creator for kick/ban permissions
+    socketio.on("room_creator", function (creator) {
+      socketio.roomCreator = creator;
+    });
+    socketio.on("room_exists", (room) => alert(`Room "${room}" already exists!`));
+    socketio.on("no_room", (room) => alert(`Room "${room}" does not exist!`));
+
+    // // ADDED
+    // socketio.on("user_list", function (users) {
+    //    const list = document.getElementById("user_list");
+    //    list.innerHTML = "";
+    //    users.forEach((user) => {
+    //      const li = document.createElement("li");
+    //      li.textContent = user;
+    //      list.appendChild(li);
+    //    });
+    //  });
+
+    //  //ADDED
+
+    //ADDED
+    socketio.on("user_list", function (users) {
+      const list = document.getElementById("user_list");
+      list.innerHTML = "";
+      users.forEach((user) => {
+        if (user === nickname) return; // skip yourself
+
+        const li = document.createElement("li");
+        li.textContent = user + " "; // username
+
+        const btn = document.createElement("button");
+        btn.textContent = "Private Message"; // plain button
+        btn.onclick = function () {
+          const msg = prompt(`Send private message to ${user}:`);
+          if (msg && room) {
+            socketio.emit("private_message", {
+              from: nickname,
+              to: user,
+              room,
+              message: msg
+            });
+          }
+        };
+
+        li.appendChild(btn);
+
+        //kick/ban buttons for room creator only
+        if (nickname === socketio.roomCreator) {
+          const kickBtn = document.createElement("button");
+          kickBtn.textContent = "Kick";
+          kickBtn.onclick = () => socketio.emit("kick_user", { target: user, room });
+
+          const banBtn = document.createElement("button");
+          banBtn.textContent = "Ban";
+          banBtn.onclick = () => socketio.emit("ban_user", { target: user, room });
+
+          li.appendChild(kickBtn);
+          li.appendChild(banBtn);
         }
-        rooms.forEach((r) => {
-          const div = document.createElement("div");
-          div.textContent = r;
-          div.style.cursor = "pointer";
-
-          //prompt for password when joining
-          div.onclick = function () {
-            const password = prompt('Enter password for room "${r}" (leave blank if none):');
-            joinRoom(r, password);
-          };
-          list.appendChild(div);
-        });
+        list.appendChild(li);
       });
+    });
+    //ADDED
 
-      socketio.on("room_exists", (room) => alert(`Room "${room}" already exists!`));
-      socketio.on("no_room", (room) => alert(`Room "${room}" does not exist!`));
-
-   // // ADDED
-   // socketio.on("user_list", function (users) {
-   //    const list = document.getElementById("user_list");
-   //    list.innerHTML = "";
-   //    users.forEach((user) => {
-   //      const li = document.createElement("li");
-   //      li.textContent = user;
-   //      list.appendChild(li);
-   //    });
-   //  });
-
-   //  //ADDED
-
-   //ADDED
-   socketio.on("user_list", function (users) {
-  const list = document.getElementById("user_list");
-  list.innerHTML = "";
-  users.forEach((user) => {
-    if (user === nickname) return; // skip yourself
-
-    const li = document.createElement("li");
-    li.textContent = user + " "; // username
-
-    const btn = document.createElement("button");
-    btn.textContent = "Private Message"; // plain button
-    btn.onclick = function () {
-      const msg = prompt(`Send private message to ${user}:`);
-      if (msg && room) {
-        socketio.emit("private_message", {
-          from: nickname,
-          to: user,
-          room,
-          message: msg
-        });
+    function setNickname() {
+      nickname = document.getElementById("nickname_input").value.trim();
+      if (nickname) {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("lobby").style.display = "block";
+        document.getElementById("userDisplay").textContent = nickname; // optional, show nickname
+      } else {
+        alert("Please enter a nickname!");
       }
-    };
-
-    li.appendChild(btn);
-    
-    //kick/ban buttons for room creator only
-    if (nickname === socketio.roomCreator) {
-    const kickBtn = document.createElement("button");
-    kickBtn.textContent = "Kick";
-    kickBtn.onclick = () => socketio.emit("kick_user", { target: user, room });
-
-    const banBtn = document.createElement("button");
-    banBtn.textContent = "Ban";
-    banBtn.onclick = () => socketio.emit("ban_user", { target: user, room });
-
-    li.appendChild(kickBtn);
-    li.appendChild(banBtn);
-  }
-    list.appendChild(li);
-  });
-});
-//ADDED
-
-      function setNickname(){
-   nickname = document.getElementById("nickname_input").value.trim();
-   if (nickname) {
-     document.getElementById("login").style.display = "none";
-     document.getElementById("lobby").style.display = "block";
-     document.getElementById("userDisplay").textContent = nickname; // optional, show nickname
-   } else {
-     alert("Please enter a nickname!");
-   }
-}
+    }
 
 
-      function createRoom() {
-        const roomName = document.getElementById("room_input").value.trim();
-        const password = document.getElementById("room_password").value.trim();
-        if (!roomName) return alert("Enter a room name!");
-        socketio.emit("create_room", { nickname, room: roomName });
-      }
-      socketio.on("room_created", function (roomName) {
-        openChat(roomName);
-      });
+    function createRoom() {
+      const roomName = document.getElementById("room_input").value.trim();
+      const password = document.getElementById("room_password").value.trim();
+      if (!roomName) return alert("Enter a room name!");
+      socketio.emit("create_room", { nickname, room: roomName, password });
+    }
+    socketio.on("room_created", function (roomName) {
+      openChat(roomName);
+    });
 
-      function joinRoom(roomName, password ="") {
-        socketio.emit("join_room", { nickname, room: roomName, password });
-        openChat(roomName);
+    function joinRoom(roomName, password = "") {
+      socketio.emit("join_room", { nickname, room: roomName, password });
+      openChat(roomName);
+    }
 
-        //store room creator for kick/ban permissions
-        socketio.on("room_creator", function (creator){
-          socketio.roomCreator = creator;
-        });
-      }
+    function openChat(roomName) {
+      room = roomName;
+      document.getElementById("lobby").style.display = "none";
+      document.getElementById("chat").style.display = "block";
+      document.getElementById("roomName").innerText = "Room: " + roomName;
+    }
 
-      function openChat(roomName) {
-        room = roomName;
-        document.getElementById("lobby").style.display = "none";
-        document.getElementById("chat").style.display = "block";
-        document.getElementById("roomName").innerText = "Room: " + roomName;
-      }
+    function sendMessage() {
+      var msg = document.getElementById("message_input").value;
+      if (!msg) return;
+      socketio.emit("message_to_server", { message: msg });
+      document.getElementById("message_input").value = "";
+    }
 
-      function sendMessage(){
-         var msg = document.getElementById("message_input").value;
-         if (!msg) return;
-         socketio.emit("message_to_server", {message: msg});
-         document.getElementById("message_input").value = "";
-      }
+  </script>
+</head>
 
-      </script>
-   </head>
-   <body>
-      <!--Login-->
-      <div id="login">
-         <h3>Enter your nickname</h3>
-         <input type="text" id="nickname_input" />
-         <button onclick="setNickname()">Join Chat</button>
-       </div>
+<body>
+  <!--Login-->
+  <div id="login">
+    <h3>Enter your nickname</h3>
+    <input type="text" id="nickname_input" />
+    <button onclick="setNickname()">Join Chat</button>
+  </div>
 
-       <!--Lobby-->
-       <div id="lobby" style="display:none;">
-         <h3>Welcome, <span id="userDisplay"></span>!</h3>
-         <p>Create a new room or join an existing one:</p>
-         <input type="text" id="room_input" placeholder="Unique room name" />
-         <input type="password" id = "room_password" placeholder = "Optional password"/>
-         <button onclick="createRoom()">Create Room</button>
-         <h4>Available Rooms:</h4>
-         <div id="room_list"></div>
-       </div>
-   
-       <!-- Step 3: Chat -->
-       <div id="chat" style="display:none;">
-         <h3 id="roomName"></h3>
-         <input type="text" id="message_input" placeholder="Type message..." />
-         <button onclick="sendMessage()">Send</button>
-         <div id="chatlog"></div>
-       
+  <!--Lobby-->
+  <div id="lobby" style="display:none;">
+    <h3>Welcome, <span id="userDisplay"></span>!</h3>
+    <p>Create a new room or join an existing one:</p>
+    <input type="text" id="room_input" placeholder="Unique room name" />
+    <input type="password" id="room_password" placeholder="Optional password" />
+    <button onclick="createRoom()">Create Room</button>
+    <h4>Available Rooms:</h4>
+    <div id="room_list"></div>
+  </div>
+
+  <!-- Step 3: Chat -->
+  <div id="chat" style="display:none;">
+    <h3 id="roomName"></h3>
+    <input type="text" id="message_input" placeholder="Type message..." />
+    <button onclick="sendMessage()">Send</button>
+    <div id="chatlog"></div>
+
     <div>
       <h4>Users in Room:</h4>
       <ul id="user_list"></ul>
     </div>
 
-       </div>
-   </body>
+  </div>
+</body>
+
 </html>
