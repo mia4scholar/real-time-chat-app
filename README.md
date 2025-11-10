@@ -4,6 +4,7 @@ Adebimbola - 509729 - Adebimbola
 
 La'Mia Crutchfield - 508344 - mia4school
 
+For our creative portion, we added an alert system. Every time someone joins, is kicked, or is banned from the chat, a message is sent to everyone in the chat to notify them of these changes. Additionally, we assigned unique colors to each member in the chat. This makes it easier to distinguish between different users, beyond just their usernames.
 
 <br><br><br><br><br><br><br><br><br>
 Rubric
