@@ -1,46 +1,215 @@
+/* =====================
+   Base Layout
+===================== */
 body {
-  font-family: Arial, sans-serif;
-  background-color: #f4f4f4;
-  margin: 20px;
-  color: #333;
+  font-family: "Poppins", "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #fff9f5, #fdf6f0);
+  color: #3a0a0a;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
 }
 
-input, button {
-  padding: 8px;
-  margin: 5px;
-  font-size: 14px;
+h3, h4 {
+  color: #8b0000; /* deep crimson */
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
 button {
-  cursor: pointer;
-  background-color: #007bff;
-  color: white;
+  background-color: #a4161a;
+  color: #fff;
   border: none;
-  border-radius: 4px;
+  padding: 7px 14px;
+  margin: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 6px rgba(164, 22, 26, 0.3);
 }
 
 button:hover {
-  background-color: #0056b3;
+  background-color: #d7263d;
+  transform: translateY(-2px);
+}
+
+input {
+  padding: 8px 10px;
+  border: 1px solid #e6b8a2;
+  border-radius: 6px;
+  margin: 5px 0;
+  background-color: #fffdfb;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+input:focus {
+  border-color: #a4161a;
+}
+
+/* =====================
+   Containers
+===================== */
+#login, #lobby, #chat {
+  background: #fffaf5;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(139, 0, 0, 0.15);
+  padding: 25px 30px;
+  margin-top: 50px;
+  width: 420px;
+  max-width: 95%;
+  text-align: center;
+}
+
+/* =====================
+   Lobby Section
+===================== */
+#room_list {
+  border-top: 2px solid #f1d6cb;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+#room_list div {
+  background: #f9e8df;
+  padding: 10px;
+  border-radius: 6px;
+  margin-top: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+#room_list div:hover {
+  background: #f3d1c2;
+}
+
+/* =====================
+   Chatroom Section
+===================== */
+#chat {
+  width: 600px;
+  max-width: 95%;
+  text-align: left;
+}
+
+#roomName {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #a4161a;
+  margin-bottom: 4px;
 }
 
 #chatlog {
-  border: 1px solid #ccc;
-  padding: 10px;
-  margin-top: 10px;
-  background-color: white;
-  max-height: 300px;
+  background: #fff9f6;
+  border: 1px solid #f1d6cb;
+  border-radius: 10px;
+  padding: 12px;
+  height: 320px;
   overflow-y: auto;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+#chatlog hr {
+  border: none;
+  border-top: 1px dashed #e6b8a2;
+  margin: 6px 0;
+}
+
+#message_input {
+  width: 70%;
+  margin-top: 10px;
+}
+
+/* =====================
+   User List
+===================== */
+#user_list {
+  list-style: none;
+  padding-left: 0;
 }
 
 #user_list li {
-  margin-bottom: 5px;
+  background: #fceee7;
+  margin-bottom: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
 }
 
-#lobby, #chat, #login {
-  background-color: white;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 0 10px rgba(0,0,0,0.1);
-  max-width: 600px;
-  margin: auto;
+#user_list button {
+  background-color: #d7263d;
+  color: white;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+#user_list button:hover {
+  background-color: #8b0000;
+}
+
+/* =====================
+   Chat Message Styles
+===================== */
+#chatlog span {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  background-color: #fff;
+}
+
+#chatlog span::before {
+  content: "💬 ";
+  opacity: 0.7;
+  font-size: 0.9em;
+  margin-right: 4px;
+}
+
+#chatlog span:hover {
+  background-color: #f9e8df;
+  transition: 0.2s;
+}
+
+/* Each user gets their own dynamic color (handled by JS)
+   so we just keep it readable and balanced here */
+#chatlog span[style] {
+  font-weight: 500;
+}
+
+/* =====================
+   Scrollbar Styling
+===================== */
+#chatlog::-webkit-scrollbar {
+  width: 8px;
+}
+
+#chatlog::-webkit-scrollbar-thumb {
+  background-color: #d7263d;
+  border-radius: 10px;
+}
+
+/* =====================
+   Subtle Background Accents
+===================== */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at top left, #fff5f2 0%, transparent 50%),
+              radial-gradient(circle at bottom right, #ffe4e1 0%, transparent 50%);
+  z-index: -1;
 }
