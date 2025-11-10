@@ -57,10 +57,31 @@
       document.getElementById("chatlog").appendChild(document.createTextNode(data['message']));
       colorLastMessage();
     });
+
+
+    function styleLastPrivateMessage() {
+  const chatlog = document.getElementById("chatlog");
+  const children = chatlog.childNodes;
+  if (!children.length) return;
+
+  const lastNode = children[children.length - 1];
+  if (lastNode.nodeType === Node.TEXT_NODE) {
+    const text = lastNode.nodeValue;
+
+    if (text.startsWith("[Private]")) {
+      const span = document.createElement("span");
+      span.textContent = text;
+      span.classList.add("private-message"); // use CSS class
+      chatlog.replaceChild(span, lastNode);
+    }
+  }
+}
+
     //ADDED
     socketio.on("private_message_to_client", function (data) {
       document.getElementById("chatlog").appendChild(document.createElement("hr"))
       document.getElementById("chatlog").appendChild(document.createTextNode(`[Private] ${data.from}: ${data.message}`));
+      styleLastPrivateMessage();
     });
     //ADDED
 

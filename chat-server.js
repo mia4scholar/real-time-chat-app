@@ -155,6 +155,7 @@ io.sockets.on("connection", function (socket) {
     const roomData = activeRooms[room];
     if (!roomData || socket.nickname != roomData.creator) return;
 
+    io.to(room).emit("message_to_client", { message: `${target} was kicked.` });
     const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
     if (targetSocket) {
       targetSocket.leave(room);

@@ -127,6 +127,20 @@ input:focus {
 }
 
 /* =====================
+   Private Messages
+===================== */
+.private-message {
+  font-weight: bold;
+  font-style: italic;
+  color: #2c3e50;  /* darker color to stand out */
+  background-color: #f0e6f2; /* optional: subtle highlight */
+  display: block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+
+/* =====================
    User List
 ===================== */
 #user_list {
