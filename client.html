@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-  <link rel="stylesheet" href="style.css" />
-  <script src="/socket.io/socket.io.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,  initial-scale=1.0">
+  <title>Client</title>
+  <link rel="stylesheet" href="style.css">
+ 
+<script src="/socket.io/socket.io.js"></script>
   <script>
 
     var socketio = io.connect();
@@ -169,7 +173,7 @@
   <!--Login-->
   <div id="login">
     <h3>Enter your nickname</h3>
-    <input type="text" id="nickname_input" />
+    <input type="text" id="nickname_input">
     <button onclick="setNickname()">Join Chat</button>
   </div>
 
@@ -177,8 +181,8 @@
   <div id="lobby" style="display:none;">
     <h3>Welcome, <span id="userDisplay"></span>!</h3>
     <p>Create a new room or join an existing one:</p>
-    <input type="text" id="room_input" placeholder="Unique room name" />
-    <input type="password" id="room_password" placeholder="Optional password" />
+    <input type="text" id="room_input" placeholder="Unique room name">
+    <input type="password" id="room_password" placeholder="Optional password">
     <button onclick="createRoom()">Create Room</button>
     <h4>Available Rooms:</h4>
     <div id="room_list"></div>
@@ -186,8 +190,8 @@
 
   <!-- Step 3: Chat -->
   <div id="chat" style="display:none;">
-    <h3 id="roomName"></h3>
-    <input type="text" id="message_input" placeholder="Type message..." />
+    <h3 id="roomName">Room Name: </h3>
+    <input type="text" id="message_input" placeholder="Type message...">
     <button onclick="sendMessage()">Send</button>
     <div id="chatlog"></div>
 
