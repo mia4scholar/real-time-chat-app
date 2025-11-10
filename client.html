@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
    <head>
+    <link rel="stylesheet" href="style.css"/>
       <script src="/socket.io/socket.io.js"></script>
       <script>
 
@@ -32,8 +33,11 @@
           const div = document.createElement("div");
           div.textContent = r;
           div.style.cursor = "pointer";
+
+          //prompt for password when joining
           div.onclick = function () {
-            joinRoom(r);
+            const password = prompt('Enter password for room "${r}" (leave blank if none):');
+            joinRoom(r, password);
           };
           list.appendChild(div);
         });
@@ -80,6 +84,20 @@
     };
 
     li.appendChild(btn);
+    
+    //kick/ban buttons for room creator only
+    if (nickname === socketio.roomCreator) {
+    const kickBtn = document.createElement("button");
+    kickBtn.textContent = "Kick";
+    kickBtn.onclick = () => socketio.emit("kick_user", { target: user, room });
+
+    const banBtn = document.createElement("button");
+    banBtn.textContent = "Ban";
+    banBtn.onclick = () => socketio.emit("ban_user", { target: user, room });
+
+    li.appendChild(kickBtn);
+    li.appendChild(banBtn);
+  }
     list.appendChild(li);
   });
 });
@@ -99,6 +117,7 @@
 
       function createRoom() {
         const roomName = document.getElementById("room_input").value.trim();
+        const password = document.getElementById("room_password").value.trim();
         if (!roomName) return alert("Enter a room name!");
         socketio.emit("create_room", { nickname, room: roomName });
       }
@@ -106,9 +125,14 @@
         openChat(roomName);
       });
 
-      function joinRoom(roomName) {
-        socketio.emit("join_room", { nickname, room: roomName });
+      function joinRoom(roomName, password ="") {
+        socketio.emit("join_room", { nickname, room: roomName, password });
         openChat(roomName);
+
+        //store room creator for kick/ban permissions
+        socketio.on("room_creator", function (creator){
+          socketio.roomCreator = creator;
+        });
       }
 
       function openChat(roomName) {
@@ -128,16 +152,19 @@
       </script>
    </head>
    <body>
+      <!--Login-->
       <div id="login">
          <h3>Enter your nickname</h3>
          <input type="text" id="nickname_input" />
          <button onclick="setNickname()">Join Chat</button>
        </div>
 
+       <!--Lobby-->
        <div id="lobby" style="display:none;">
          <h3>Welcome, <span id="userDisplay"></span>!</h3>
          <p>Create a new room or join an existing one:</p>
          <input type="text" id="room_input" placeholder="Unique room name" />
+         <input type="password" id = "room_password" placeholder = "Optional password"/>
          <button onclick="createRoom()">Create Room</button>
          <h4>Available Rooms:</h4>
          <div id="room_list"></div>

@@ -2,10 +2,7 @@
 # CSE3300
 Adebimbola - 509729 - Adebimbola
 
-REPLACE-THIS-TEXT-WITH-YOUR-PARTNERS-NAME-STUDENT-ID-AND-GITHUB-USERNAME
-
-
-
+La'Mia Crutchfield - 508344 - mia4school
 
 
 <br><br><br><br><br><br><br><br><br>
