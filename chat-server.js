@@ -131,8 +131,8 @@ io.sockets.on("connection", function (socket) {
     }
 
     if (roomData.password && roomData.password != data.password) {
-      socket.emit("message_to_client", { message: `Incorrect password for room "${room}".` });
-      return;
+      socket.emit("banned_or_kicked", { room, reason: "incorrect_password" });
+  return;
     }
 
     roomData.users.push(nickname);
@@ -146,6 +146,8 @@ io.sockets.on("connection", function (socket) {
     //ADDED
     updateUserList(room);
     //ADDED    
+    socket.emit("join_success", room);
+
   });
 
   //kicking a user
@@ -156,12 +158,11 @@ io.sockets.on("connection", function (socket) {
     const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
     if (targetSocket) {
       targetSocket.leave(room);
-      targetSocket.emit("banned_or_kicked", {room, reason: "banned"});
+      targetSocket.emit("banned_or_kicked", {room, reason: "kicked"});
       targetSocket.emit("message_to_client", { message: `You have been kicked from room "${room}".` });
       updateUserList(room);
     }
   });
-
   //ban a user
   socket.on("ban_user", ({ target, room }) => {
     const roomData = activeRooms[room];
@@ -169,7 +170,6 @@ io.sockets.on("connection", function (socket) {
 
     roomData.banned.add(target);
     io.to(room).emit("message_to_client", { message: `${target} was banned.` });
-
     const targetSocket = [...io.sockets.sockets.values()].find(s => s.nickname === target && s.room === room);
     if (targetSocket) {
       targetSocket.leave(room);

@@ -53,25 +53,20 @@
     socketio.on("no_room", (room) => alert(`Room "${room}" does not exist!`));
 
     socketio.on("banned_or_kicked", function (data){
+
+      if (data.reason === "incorrect_password") {
+    alert(`Incorrect password for room "${data.room}". Please try again.`);
+    return; 
+  }
       //leave chat UI
+      
       alert(`You have been ${data.reason} from room "${data.room}".`);
       document.getElementById("chat").style.display = "none";
       document.getElementById("lobby").style.display = "block";
       document.getElementById("chatlog").innerHTML = ""; //clears the chat
       room = null; //resets
     });
-    // // ADDED
-    // socketio.on("user_list", function (users) {
-    //    const list = document.getElementById("user_list");
-    //    list.innerHTML = "";
-    //    users.forEach((user) => {
-    //      const li = document.createElement("li");
-    //      li.textContent = user;
-    //      list.appendChild(li);
-    //    });
-    //  });
-
-    //  //ADDED
+   
 
     //ADDED
     socketio.on("user_list", function (users) {
@@ -139,11 +134,14 @@
       openChat(roomName);
     });
 
+    socketio.on("join_success", function (roomName) {
+  openChat(roomName);
+});
+
     function joinRoom(roomName, password = "") {
       //only join if not currently in a room
       if (room === null || room === undefined){
         socketio.emit("join_room", { nickname, room: roomName, password });
-        openChat(roomName);
       }
       else{
         alert(`You are already in room "${room}". Please leave before joining another room.`);
