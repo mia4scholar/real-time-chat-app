@@ -140,8 +140,14 @@
     });
 
     function joinRoom(roomName, password = "") {
-      socketio.emit("join_room", { nickname, room: roomName, password });
-      openChat(roomName);
+      //only join if not currently in a room
+      if (room === null || room === undefined){
+        socketio.emit("join_room", { nickname, room: roomName, password });
+        openChat(roomName);
+      }
+      else{
+        alert(`You are already in room "${room}". Please leave before joining another room.`);
+      }
     }
 
     function openChat(roomName) {
